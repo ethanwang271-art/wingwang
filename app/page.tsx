@@ -45,7 +45,7 @@ const HOME_ALBUMS: string[] = [];
 // "50% 20%" keeps nearer the top, "30% 50%" keeps more of the left. Albums not listed use their normal cover.
 // (the covers on the main photos page are set separately, in app/photos/FolderCarousel.tsx)
 const HOME_COVERS: Record<string, { photo: string; focus?: string }> = {
-  "senior volleyball team '26-27": { photo: "christian.jpg" },
+  "senior volleyball team '26-27": { photo: "2- christian.jpg" },
   "OASIS": { photo: "IMG_9842.JPG" },
 };
 // videos: the one video to feature. Put the file in public/videos/ and write its path, for example "/videos/reel.mp4".
@@ -504,6 +504,7 @@ const CAMERA_YAW = 0;                       // how far it's turned at the start,
 const CAMERA_TILT = 0;                      // how much you look down on it at the start, in degrees
 const CAMERA_SPIN = 0.45;                   // at the start you can drag the camera round to look at it from any side: degrees it turns per pixel dragged
 const CAMERA_MOUSE = 6;                     // how much it leans to follow the mouse at the start, in degrees (0 = not at all)
+const CAMERA_REST = 20;                    // the gentle sway pauses after this many seconds with no mouse, scrolling or keys (and whenever you are in another app), so the camera stops redrawing and your computer can rest
 const CAMERA_SPIN_UNTIL = 0.48;              // you can still drag the camera round until it has zoomed this far towards its screen (0 = only before any scrolling, 1 = right up to the screen)
 const CAMERA_TURN_SNAP_FROM = 0.72;         // the last part of the zoom (from this far through it, 0 to 1) snaps to the screen or back to here when you stop in it
 const CAMERA_TURN_SNAP = 0.5;               // how long that snap takes, in seconds
@@ -1688,6 +1689,9 @@ export default function Home() {
     let gestureFrom = window.scrollY, restY = window.scrollY;
     // how fast the page is moving (px a second, + = down), and when the wheel or trackpad was last used
     let scrollVel = 0, prevY = window.scrollY, lastWheel = 0;
+    // when you last used the page (moving the mouse, scrolling, touching or typing): the sway pauses once you stop
+    let activeAt = performance.now(), swayT = 0;
+    const onActive = () => { activeAt = performance.now(); };
     const onScroll = () => {
       if (!snapping) {
         const t = performance.now();
@@ -1827,6 +1831,8 @@ export default function Home() {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("wheel", onInput, { passive: true });
     window.addEventListener("touchstart", onInput, { passive: true });
+    const ACTIVE_EVENTS = ["pointermove", "pointerdown", "wheel", "scroll", "keydown", "touchstart"] as const;
+    ACTIVE_EVENTS.forEach((ev) => window.addEventListener(ev, onActive, { passive: true }));
     window.addEventListener("keydown", onKey);
     cv.addEventListener("pointerdown", onDown);
     scr.addEventListener("pointerdown", onScrDown);
@@ -1956,7 +1962,9 @@ export default function Home() {
           : Math.min((w * CAMERA_SCREEN_SIZE) / SCREEN_W, (h * 0.74) / SCREEN_H);
         const turn = smooth(0, 0.75, f); // it turns round first...
         const z = smooth(tall ? 0.4 : 0.15, 1, f); // ...while pushing in on the screen (later on phones, so it doesn't spill off the sides while it's side on)
-        const t = now / 1000;
+        // the sway only moves while you are using the page in the window you are looking at
+        if (document.hasFocus() && now - activeAt < CAMERA_REST * 1000) swayT += dt;
+        const t = swayT;
         const wob = 1 - f; // it stops leaning and swaying as it turns, so the screen ends up perfectly still
         const pose: CameraPose = {
           yaw: yaw0 + turnBy * turn + (ex * CAMERA_MOUSE + Math.sin(t * 0.6) * 1.5) * wob * deg,
@@ -2082,6 +2090,7 @@ export default function Home() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("wheel", onInput);
       window.removeEventListener("touchstart", onInput);
+      ACTIVE_EVENTS.forEach((ev) => window.removeEventListener(ev, onActive));
       window.removeEventListener("keydown", onKey);
       cv.removeEventListener("pointerdown", onDown);
       scr.removeEventListener("pointerdown", onScrDown);
@@ -2256,7 +2265,7 @@ export default function Home() {
                             style={{ objectPosition: HOME_COVERS[a.id]?.focus || "50% 50%" }}
                           />
                         )}
-                        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-[0.7em] pb-[0.5em] pt-[2em] font-semibold" style={scrSmall}>{a.id}</span>
+                        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-[0.7em] pb-[0.5em] pt-[2em] font-semibold" style={{ ...scrSmall, color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,.45)" }}>{a.id}</span>
                       </Link>
                     ))}
                   </div>
