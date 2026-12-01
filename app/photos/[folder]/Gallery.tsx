@@ -31,8 +31,10 @@ const CSS = `
 }
 .fp-reveal.fp-on { opacity: 1; transform: none; }
 
-.lb { position: fixed; inset: 0; z-index: 100; background: rgba(255,255,255,.96);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); animation: lb-fade .3s ease backwards; }
+/* the photo viewer: the album behind it is blurred and softly lightened, so you can still see it's there.
+   (raise the .65 to make the background whiter, or the 16px to blur it more) */
+.lb { position: fixed; inset: 0; z-index: 100; background: rgba(255,255,255,.65);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); animation: lb-fade .3s ease backwards; }
 .lb.lb-out { opacity: 0; transition: opacity .22s ease; }
 .lb-frame { animation: lb-fade .3s ease backwards; will-change: transform; }
 @keyframes lb-fade { from { opacity: 0; } }
@@ -216,7 +218,10 @@ export default function Gallery({ photos }: { photos: Photo[] }) {
               className="lb-frame pointer-events-auto relative overflow-hidden rounded-lg bg-neutral-200"
               style={{
                 aspectRatio: `${cur.w} / ${cur.h}`,
-                width: `min(94vw, ${((88 * cur.w) / cur.h).toFixed(2)}dvh)`,
+                // as wide as fits, but on computers wide photos stop a bit short of the edges (74vw + 100px is about 80%
+                // of a laptop screen), so they don't fill the whole screen. Phones still get nearly the full width (94vw)
+                // (wide photos are also at most 78% of the screen's height; tall ones can use 88%)
+                width: `min(94vw, calc(74vw + 100px), ${(((cur.w > cur.h ? 78 : 88) * cur.w) / cur.h).toFixed(2)}dvh)`,
               }}
               onClick={(e) => e.stopPropagation()}
             >

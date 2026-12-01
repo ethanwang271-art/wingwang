@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "./components/navbar";
-import IrisTransition from "./components/iris";
+// (the aperture transition between photos, videos and projects is switched off. To bring it back, remove the //
+// at the start of this line and of the <IrisTransition /> line further down)
+// import IrisTransition from "./components/iris";
 import Cursor from "./components/cursor";
 
 const geistSans = Geist({
@@ -84,8 +86,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <Navbar />
         {children}
-        {/* the aperture that closes and opens when you go between photos, videos and projects */}
-        <IrisTransition />
+        {/* the aperture that closes and opens when you go between photos, videos and projects (switched off) */}
+        {/* <IrisTransition /> */}
         {/* the blue dot and ring cursor, on every page */}
         <Cursor />
       </body>

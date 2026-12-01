@@ -51,6 +51,8 @@ const HOME_COVERS: Record<string, { photo: string; focus?: string }> = {
 // videos: the one video to feature. Put the file in public/videos/ and write its path, for example "/videos/reel.mp4".
 // Leave src "" to show a "coming soon" box. poster = an optional picture shown before it plays.
 const HOME_VIDEO = { title: "coming soon", caption: "to be announced", src: "", poster: "" };
+// the line under the "projects" heading on the camera's screen ("" = none)
+const HOME_PROJECTS_LINE = "things i'm building, newest first.";
 // projects: a short list. Copy the example block (without the //) to add one, newest first.
 const HOME_PROJECTS: { date: string; title: string; text: string; href: string }[] = [
   { date: "nov '26", title: "aeon salmon v1", text: "a unfinished small desk robot with a face & emotions, built around a pico 2 w, its my personal starting project in robotics. it currently is a work in progress and its in its development phase", href: "/projects/robot" },
@@ -134,6 +136,11 @@ const MARKER_CSS = `
 // ---- the camera's screen: white, with dark writing ----
 const SCREEN_BG = "#ffffff";   // the screen's background
 const SCREEN_INK = "17,17,17"; // r,g,b of the main writing on it (the softer greys below are made from this)
+// the screen's four text sizes, used on every page (cqmin = a hundredth of the screen's shorter side, so they grow with it)
+const SCR_TITLE = "clamp(1.35rem, 7cqmin, 3.75rem)"; // the big heading on each page
+const SCR_LEAD = "clamp(0.95rem, 3.3cqmin, 1.8rem)";  // the line under each heading (and the answers on the contact page)
+const SCR_TEXT = "clamp(0.8rem, 2.6cqmin, 1.35rem)";  // normal writing, lists, the time lines and the links
+const SCR_SMALL = "clamp(0.68rem, 2cqmin, 1.05rem)";  // labels, dates, captions and the battery
 
 // the buttons (résumé, see all photos, contact me...): solid blue, a little deeper than the site blue so the white
 // writing on them is easy to read
@@ -180,7 +187,7 @@ const CONTACT_CSS = `
   background: none;
   color: ${BUTTON_BLUE};
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  font-size: 1rem;
+  font-size: ${SCR_TEXT};
   font-weight: 500;
   text-decoration: none;
   transition: color .2s ease, transform .1s ease;
@@ -277,7 +284,7 @@ function LiveStatus() {
   if (!time) return <div style={{ minHeight: "3.2em" }} />;
   const row = "flex items-center gap-[0.65em] leading-snug";
   return (
-    <div className="mt-[1.1em] space-y-[0.35em] text-neutral-400" style={{ fontSize: "clamp(0.85rem, 3.1cqmin, 1.65rem)" }}>
+    <div className="mt-[1.2em] space-y-[0.35em] text-neutral-400" style={{ fontSize: SCR_TEXT }}>
       {CONTACT_TIME_LINE && (
         <p className={row}>
           <span className="flex w-[0.9em] justify-center"><span className="live-dot" aria-hidden="true" /></span>
@@ -359,7 +366,7 @@ function ShutterPad() {
     <button type="button" onClick={take} aria-label="take a photo" className="shutter-pad mt-[1em] mb-[1em] hidden min-h-0 flex-1 flex-col items-start justify-end text-left md:flex">
       {/* (a new key each shot restarts the doodle's hop) */}
       <span key={`doodle-${flash}`} className={`flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden ${flash ? "doodle-hop" : ""}`}><PlaneDoodle /></span>
-      <span className="shutter-hint mt-[0.4em] text-neutral-400" style={{ fontSize: "clamp(0.7rem, 2.4cqmin, 1.15rem)" }}>
+      <span className="shutter-hint mt-[0.4em] text-neutral-400" style={{ fontSize: SCR_SMALL }}>
         {shots ? `shots taken: ${shots}` : "tap here to take a shot"}
       </span>
     </button>
@@ -389,94 +396,6 @@ function ArrowUpRight() {
       <path d="M8 7h9v9" />
     </svg>
   );
-}
-
-// the W logo in dots, behind the camera. Faint at first; each dot fills in as the pointer passes over it, and
-// they all fade away as you scroll in towards the camera's screen (then start fresh next time)
-function LogoDots() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const cv = ref.current, ctx = cv?.getContext("2d");
-    const section = cv?.closest("section");
-    if (!cv || !ctx || !section) return;
-    const blades = LOGO_BLADES.map((b) => ({ path: new Path2D(b.d), blue: b.blue }));
-    let dots: { x: number; y: number; blue: boolean; lit: number; jit: number }[] = [];
-    let W = 0, H = 0, dirty = true, anyLit = false;
-    const layout = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = cv.clientWidth; H = cv.clientHeight;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      const sc = Math.min((H * LOGO_SIZE) / LOGO_BOX.h, (W * 0.92) / LOGO_BOX.w);
-      const ox = W / 2 - (LOGO_BOX.x + LOGO_BOX.w / 2) * sc, oy = H / 2 - (LOGO_BOX.y + LOGO_BOX.h / 2) * sc;
-      // a grid of dots over the logo (rows offset like brick), keeping the ones inside a blade
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const g = LOGO_DOT_GAP;
-      dots = [];
-      for (let y = oy + LOGO_BOX.y * sc + g / 2, row = 0; y < oy + (LOGO_BOX.y + LOGO_BOX.h) * sc; y += g, row++) {
-        for (let x = ox + LOGO_BOX.x * sc + (row % 2 ? g : g / 2); x < ox + (LOGO_BOX.x + LOGO_BOX.w) * sc; x += g) {
-          const lx = (x - ox) / sc, ly = (y - oy) / sc;
-          const b = blades.find((bl) => ctx.isPointInPath(bl.path, lx, ly));
-          if (b) dots.push({ x, y, blue: b.blue, lit: 0, jit: 0.75 + Math.random() * 0.5 });
-        }
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      anyLit = false; dirty = true;
-    };
-    const draw = (show: number) => {
-      ctx.clearRect(0, 0, W, H);
-      const base = LOGO_DOT_SIZE;
-      for (const d of dots) {
-        const v = d.lit;
-        const size = base * (1 + 0.35 * v);
-        ctx.fillStyle = `rgba(${d.blue ? LOGO_BLUE : LOGO_INK},${((v > 0 ? 0.3 + 0.7 * v : LOGO_DOT_FAINT) * show).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, size / 2, 0, Math.PI * 2); // round dots
-        ctx.fill();
-      }
-    };
-    let px = -1e5, py = -1e5, bx = -1e5, by = -1e5, raf = 0, last = performance.now(), shown = -1;
-    const onMove = (e: PointerEvent) => { px = e.clientX; py = e.clientY; };
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      // fade out as you scroll on towards the screen
-      const r = section.getBoundingClientRect();
-      const p = clamp(-r.top / Math.max(1, r.height - window.innerHeight), 0, 1);
-      const show = 1 - smooth(0.04, 0.3, p / CAMERA_TURN);
-      if (Math.abs(show - shown) > 0.002) { shown = show; dirty = true; }
-      if (show <= 0.001 && anyLit) { dots.forEach((d) => (d.lit = 0)); anyLit = false; dirty = true; }
-      // light every dot near the line the pointer moved along since last frame (so fast moves don't skip any)
-      const c = cv.getBoundingClientRect(), x = px - c.left, y = py - c.top;
-      if (show > 0.6 && (x !== bx || y !== by) && px > -1e4) {
-        const rad = Math.min(W, H) * LOGO_BRUSH;
-        const fx = bx < -1e4 ? x : bx, fy = by < -1e4 ? y : by;
-        const sx = x - fx, sy = y - fy, sl = sx * sx + sy * sy;
-        for (const d of dots) {
-          if (d.lit !== 0) continue;
-          const u = sl > 0 ? clamp(((d.x - fx) * sx + (d.y - fy) * sy) / sl, 0, 1) : 0;
-          const dx = d.x - (fx + sx * u), dy = d.y - (fy + sy * u);
-          if (dx * dx + dy * dy < (rad * d.jit) ** 2) { d.lit = 0.01; anyLit = true; dirty = true; }
-        }
-      }
-      bx = x; by = y;
-      // lit dots fill in quickly, one after another, as the brush passes
-      if (anyLit) for (const d of dots) if (d.lit > 0 && d.lit < 1) { d.lit = Math.min(1, d.lit + dt * 6); dirty = true; }
-      if (dirty) { draw(Math.max(0, show)); dirty = false; }
-      raf = requestAnimationFrame(tick);
-    };
-    layout();
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onMove, { passive: true });
-    window.addEventListener("resize", layout);
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerdown", onMove);
-      window.removeEventListener("resize", layout);
-    };
-  }, []);
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
 }
 
 /* ---------- The camera ---------- */
@@ -519,22 +438,6 @@ const CAMERA_SHARPNESS = 2;                 // how sharp the camera is drawn on 
 const CAMERA_XRAY_GHOST = 0.055;             // in x-ray view, how visible the outside of the camera stays (0 = gone, 1 = solid)
 const CAMERA_XRAY_LINES = "30,48,80";       // in x-ray view, r,g,b of the fine lines round the edges of the outside
 const CAMERA_APERTURE_BLADES = 7;           // how many blades the aperture inside the lens has (the kit lens has 7)
-// ---- your W logo behind the camera, made of dots that light up where the pointer passes (like the camera's screen) ----
-const LOGO_SIZE = 0.78;            // how tall the logo is, compared to the window (it also always fits the width)
-const LOGO_DOT_GAP = 4.5;          // how far apart its dots are, in px (lower = more, finer dots)
-const LOGO_DOT_SIZE = 1.45;        // how wide each dot is, in px (it grows a little when lit)
-const LOGO_DOT_FAINT = 0.42;       // how visible the dots are before the pointer passes over them (0 = hidden until lit)
-const LOGO_BRUSH = 0.05;           // how big the patch that lights up under the pointer is, compared to the window
-const LOGO_INK = "17,17,17";       // r,g,b of the black parts of the W
-const LOGO_BLUE = "31,95,217";     // r,g,b of the blue part of the W
-// the four blades of the W, traced from your logo (each is two curves meeting at its tips). blue = the blue blade
-const LOGO_BLADES = [
-  { d: "M140 100 Q150 270 230 360 Q215 240 140 100 Z", blue: false },
-  { d: "M230 360 Q250 240 283 175 Q285 270 230 360 Z", blue: false },
-  { d: "M283 175 Q280 270 335 360 Q318 240 283 175 Z", blue: true },
-  { d: "M425 100 Q415 270 335 360 Q350 240 425 100 Z", blue: false },
-];
-const LOGO_BOX = { x: 140, y: 100, w: 285, h: 260 }; // the area the blades above fill
 
 // the pages on the camera's screen, in order
 // the videos page is switched off until there's a video (its code is kept below: set SHOW_VIDEOS to true to bring it back)
@@ -1778,6 +1681,8 @@ export default function Home() {
     // swiping the screen's pages, like on a phone
     const onScrDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      // pressing the shutter (on the contact page) never starts a swipe, so a shaky click doesn't drag the pages
+      if ((e.target as Element | null)?.closest?.(".shutter-pad")) return;
       justSwiped = false;
       swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
       if (e.pointerType === "mouse") e.preventDefault(); // no selecting text or dragging pictures out
@@ -2103,9 +2008,11 @@ export default function Home() {
   }, []);
 
   // sizes for the writing on the camera's screen: they grow with the screen (cqmin = 1% of its shorter side)
-  const scrTitle: CSSProperties = { fontSize: "clamp(1.35rem, 7cqmin, 3.75rem)" };
-  const scrText: CSSProperties = { fontSize: "clamp(0.8rem, 2.5cqmin, 1.3rem)" };
-  const scrSmall: CSSProperties = { fontSize: "clamp(0.7rem, 1.9cqmin, 1rem)" };
+  // the screen's text sizes: every page uses these four, so they all match. They grow and shrink with the screen
+  const scrTitle: CSSProperties = { fontSize: SCR_TITLE };  // the big heading on each page
+  const scrLead: CSSProperties = { fontSize: SCR_LEAD };    // the line under each heading
+  const scrText: CSSProperties = { fontSize: SCR_TEXT };    // normal writing, lists and links
+  const scrSmall: CSSProperties = { fontSize: SCR_SMALL };  // labels, dates and captions
   const scrPad: CSSProperties = { padding: "clamp(14px, 5cqmin, 48px)", paddingTop: "clamp(10px, 3cqmin, 28px)" };
 
   return (
@@ -2122,8 +2029,6 @@ export default function Home() {
           (edit ABOUT_TITLE, ABOUT_TEXT, ABOUT_SECTIONS, HOME_ALBUMS, HOME_VIDEO, HOME_PROJECTS and CONTACT_TEXT at the top). */}
       <section ref={camRef} className="relative -mt-16" style={{ height: CAMERA_HEIGHT }}>
         <div className="sticky top-0 z-10 h-dvh w-full overflow-hidden">
-          {/* your W logo in dots, behind the camera */}
-          <LogoDots />
           <canvas key="camera-3d" ref={camCanvasRef} role="img" aria-label="A 3D model of my camera. Drag to turn it." className="absolute inset-0 h-full w-full" style={{ touchAction: "pan-y" }} />
 
           {/* the hidden camera buttons: invisible until you press one (an easter egg) */}
@@ -2183,7 +2088,7 @@ export default function Home() {
                 {/* who am i */}
                 <div ref={(el) => { screenPageEls.current[pageNo("who am i")] = el; }} role="group" aria-roledescription="slide" aria-label={`${pageNo("who am i") + 1} of ${SCREEN_PAGES.length}: who am i`} className="flex h-full w-full shrink-0 flex-col overflow-hidden" style={scrPad}>
                   <h2 className="font-bold leading-[1.02] tracking-tight" style={scrTitle}>{ABOUT_TITLE}</h2>
-                  <div className="mt-[0.6em] space-y-[0.3em] leading-snug text-neutral-300" style={scrText}>
+                  <div className="mt-[0.45em] space-y-[0.3em] leading-snug text-neutral-300" style={scrLead}>
                     {ABOUT_TEXT.map((paragraph, i) => {
                       // colour ABOUT_CIRCLE (the first time it comes up) blue and circle it in blue, like with a marker
                       const at = ABOUT_CIRCLE ? paragraph.indexOf(ABOUT_CIRCLE) : -1;
@@ -2213,7 +2118,7 @@ export default function Home() {
                     })}
                   </div>
                   {/* the sections, in two columns (left one filled first) */}
-                  <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-x-[2.6em] pt-[1.6em]" style={{ fontSize: "clamp(0.7rem, 2.55cqmin, 1.3rem)" }}>
+                  <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-x-[2.6em] pt-[1.5em]" style={scrText}>
                     {(["left", "right"] as const).map((side) => ABOUT_SECTIONS.filter((row) => row.side === side)).map((rows, c) => (
                       <div key={c} className="flex min-w-0 flex-col gap-[1.3em] sm:gap-[2em]">
                         {rows.map((row, i) => (
@@ -2239,11 +2144,11 @@ export default function Home() {
                 {/* photos */}
                 <div ref={(el) => { screenPageEls.current[pageNo("photos")] = el; }} role="group" aria-roledescription="slide" aria-label={`${pageNo("photos") + 1} of ${SCREEN_PAGES.length}: photos`} className="flex h-full w-full shrink-0 flex-col overflow-hidden" style={scrPad}>
                   <h2 className="font-bold leading-[1.02] tracking-tight" style={scrTitle}>photos</h2>
-                  <p className="mt-[0.5em] text-neutral-400" style={scrText}>
+                  <p className="mt-[0.45em] text-neutral-400" style={scrLead}>
                     {albums.length > 0 ? `${albums.length} albums so far! the latest few:` : "albums from my camera roll."}
                   </p>
                   {/* three albums side by side on computers; on phones only the first two, so they aren't too thin */}
-                  <div className="mt-[1em] grid min-h-0 flex-1 grid-cols-2 gap-[clamp(8px,2cqmin,20px)] sm:grid-cols-3">
+                  <div className="mt-[1.3em] grid min-h-0 flex-1 grid-cols-2 gap-[clamp(8px,2cqmin,20px)] sm:grid-cols-3">
                     {featured.map((a, i) => (
                       <Link
                         key={a.id}
@@ -2277,7 +2182,7 @@ export default function Home() {
                 {/* videos (hidden while SHOW_VIDEOS is false) */}
                 {SHOW_VIDEOS && <div ref={(el) => { screenPageEls.current[pageNo("videos")] = el; }} role="group" aria-roledescription="slide" aria-label={`${pageNo("videos") + 1} of ${SCREEN_PAGES.length}: videos`} className="flex h-full w-full shrink-0 flex-col overflow-hidden" style={scrPad}>
                   <h2 className="font-bold leading-[1.02] tracking-tight" style={scrTitle}>videos</h2>
-                  <p className="mt-[0.5em] text-neutral-400" style={scrText}>{HOME_VIDEO.caption}</p>
+                  <p className="mt-[0.45em] text-neutral-400" style={scrLead}>{HOME_VIDEO.caption}</p>
                   <div className="relative mt-[1em] min-h-0 flex-1 overflow-hidden rounded-[3px] bg-neutral-900">
                     {HOME_VIDEO.src ? (
                       <video className="h-full w-full object-cover" src={HOME_VIDEO.src} poster={HOME_VIDEO.poster || undefined} controls playsInline preload="metadata" />
@@ -2301,10 +2206,11 @@ export default function Home() {
                 {/* projects */}
                 <div ref={(el) => { screenPageEls.current[pageNo("projects")] = el; }} role="group" aria-roledescription="slide" aria-label={`${pageNo("projects") + 1} of ${SCREEN_PAGES.length}: projects`} className="flex h-full w-full shrink-0 flex-col overflow-hidden" style={scrPad}>
                   <h2 className="font-bold leading-[1.02] tracking-tight" style={scrTitle}>projects</h2>
+                  {HOME_PROJECTS.length > 0 && HOME_PROJECTS_LINE && <p className="mt-[0.45em] text-neutral-400" style={scrLead}>{HOME_PROJECTS_LINE}</p>}
                   {HOME_PROJECTS.length === 0 ? (
-                    <p className="mt-[0.5em] text-neutral-400" style={scrText}>coming soon</p>
+                    <p className="mt-[0.45em] text-neutral-400" style={scrLead}>coming soon</p>
                   ) : (
-                    <ul className="mt-[1em] min-h-0 flex-1 divide-y divide-white/10 overflow-hidden border-t border-white/10" style={scrText}>
+                    <ul className="mt-[1.3em] min-h-0 flex-1 divide-y divide-white/10 overflow-hidden border-t border-white/10" style={scrText}>
                       {HOME_PROJECTS.map((pj, i) => (
                         <li key={i}>
                           <Link href={pj.href} draggable={false} className="group flex items-baseline gap-[1em] py-[0.7em]">
@@ -2331,16 +2237,16 @@ export default function Home() {
                   <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_1fr_auto] md:grid-cols-[1fr_1fr] md:grid-rows-[1fr_auto] md:gap-x-[4em]">
                     <div className="flex min-h-0 flex-col md:col-start-1 md:row-start-1">
                       <h2 className="font-bold leading-[1.02] tracking-tight" style={scrTitle}>{CONTACT_TITLE}</h2>
-                      <p className="mt-[0.6em] text-balance leading-snug text-neutral-300" style={{ fontSize: "clamp(1rem, 4cqmin, 2.15rem)" }}>{CONTACT_TEXT}</p>
+                      <p className="mt-[0.45em] text-balance leading-snug text-neutral-300" style={{ fontSize: SCR_LEAD }}>{CONTACT_TEXT}</p>
                       <LiveStatus />
                       <ShutterPad />
                     </div>
                     {/* each detail: a small grey line saying what it is, with the answer underneath in normal writing.
                         They sit together in the middle of the right side */}
-                    <dl className="my-[1.2em] flex min-h-0 flex-col justify-center gap-[1.25em] md:col-start-2 md:row-span-2 md:row-start-1 md:my-0" style={{ fontSize: "clamp(0.95rem, 3.6cqmin, 2rem)" }}>
+                    <dl className="my-[1.2em] flex min-h-0 flex-col justify-center gap-[1.25em] md:col-start-2 md:row-span-2 md:row-start-1 md:my-0" style={{ fontSize: SCR_LEAD }}>
                       {CONTACT_MORE.map((row, i) => (
                         <div key={i}>
-                          <dt className="text-[0.62em]" style={{ color: `rgba(${SCREEN_INK},.6)` }}>{row.title}</dt>
+                          <dt style={{ fontSize: SCR_SMALL, color: `rgba(${SCREEN_INK},.6)` }}>{row.title}</dt>
                           <dd className="mt-[0.2em] leading-snug text-white">
                             {row.links
                               ? row.links.map((l, j) => (
