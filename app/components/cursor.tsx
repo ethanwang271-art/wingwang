@@ -10,7 +10,7 @@ const CURSOR_BLUE = "100,159,255"; // r,g,b of the dot (the site blue, #649FFF)
 const CURSOR_DOT = 8;             // size of the dot in px
 const CURSOR_RING = 38;           // size of the ring in px
 const CURSOR_FOLLOW = 9;          // how quickly the ring catches up with the dot (lower = lazier, more delay)
-const CURSOR_HOVER_SCALE = 1.7;   // the ring grows this much over links and buttons (1 = never grows)
+const CURSOR_HOVER_SCALE = 1.3;   // the ring grows this much over anything clickable, the same everywhere (1 = never grows)
 
 // hide the normal arrow (only on devices with a real mouse)
 const CURSOR_CSS = `
@@ -49,7 +49,8 @@ export default function Cursor() {
         show(true);
       }
       const t = e.target as Element | null;
-      hover = !!t?.closest?.("a, button, [role='button'], input, textarea, select, label, summary");
+      // anything you can click or type in: links, buttons, form boxes, and things marked as clickable for screen readers
+      hover = !!t?.closest?.("a[href], button:not(:disabled), [role='button'], [role='link'], [role='tab'], [role='switch'], [role='checkbox'], input:not(:disabled), textarea, select, label, summary");
     };
     const onLeave = () => { seen = false; show(false); };
     const onDown = () => { down = true; };

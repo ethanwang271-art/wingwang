@@ -130,7 +130,7 @@ html, body { background-color: rgb(${PAGE_BG}) !important; }
   transition: border-color .25s ease;
 }
 .pc-field:focus { border-color: rgb(${BLUE}); }
-.pc-lines:focus { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(2.6rem - 2px), rgba(${BLUE},.7) calc(2.6rem - 2px), rgba(${BLUE},.7) 2.6rem); }
+/* (the message's lines stay the same grey while you type, so the area doesn't look like it jumps) */
 .pc-small { font-family: ${HAND}; font-size: .85rem; color: rgba(17,17,17,.6); }
 
 /* the stamp: flat pink with a scalloped edge (dots of the paper colour round it) and a white plane */
@@ -858,6 +858,7 @@ export default function ContactPage() {
                           <label htmlFor="cf-message" className="sr-only">your message</label>
                           <textarea
                             id="cf-message" name="message" required maxLength={5000} rows={6}
+                            title="" /* an empty title stops the browser's "please fill out this field" bubble showing on hover */
                             placeholder="write your message here..."
                             className="pc-lines h-[13rem] md:h-[18.2rem]"
                           />
@@ -905,11 +906,11 @@ export default function ContactPage() {
                         <div style={{ gridArea: "from" }} className="flex flex-col justify-center gap-5">
                           <div>
                             <label htmlFor="cf-name" className="pc-small">from</label>
-                            <input id="cf-name" name="name" type="text" required maxLength={100} autoComplete="name" placeholder="your name" className="pc-field" />
+                            <input id="cf-name" name="name" type="text" required maxLength={100} autoComplete="name" placeholder="your name" title="" className="pc-field" />
                           </div>
                           <div>
                             <label htmlFor="cf-email" className="pc-small">reply to</label>
-                            <input id="cf-email" name="email" type="email" required maxLength={200} autoComplete="email" placeholder="you@example.com" className="pc-field" />
+                            <input id="cf-email" name="email" type="email" required maxLength={200} autoComplete="email" placeholder="you@example.com" title="" className="pc-field" />
                           </div>
                         </div>
                       </div>

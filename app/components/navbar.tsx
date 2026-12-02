@@ -72,12 +72,14 @@ export default function Navbar() {
   }, []);
 
   // a page link: grey, white on hover, white and underlined on the page you're on
+  // (each link and icon has extra invisible room around it, so it's easy to tap on a phone: about 44px tall,
+  // which is what phones are designed for. The negative margins take that room back, so nothing moves)
   const linkClass = (active: boolean) =>
-    `transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
+    `-my-3.5 inline-block py-3.5 transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
       active ? "text-white underline decoration-1 underline-offset-[6px]" : "text-white hover:opacity-70"
     }`;
   const iconButton =
-    "rounded-full p-1 text-white transition hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:p-2";
+    "-m-2 rounded-full p-3 text-white transition hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:m-0 sm:p-2";
 
   return (
     // h-16 is fixed so pages can size themselves with calc(100dvh - 4rem)
@@ -102,7 +104,7 @@ export default function Navbar() {
         {/* the logo, which takes you home (Comic Sans, with fallbacks for devices that don't have it) */}
         <Link
           href="/"
-          className="col-start-1 row-start-1 justify-self-start text-lg font-bold tracking-tight sm:col-start-2 sm:justify-self-center sm:text-xl"
+          className="col-start-1 row-start-1 -my-2 justify-self-start py-2 text-lg font-bold tracking-tight sm:col-start-2 sm:justify-self-center sm:text-xl"
           style={{ fontFamily: '"Comic Sans MS", "Comic Sans", "Chalkboard SE", cursive' }}
         >
           wingwang

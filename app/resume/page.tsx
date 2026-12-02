@@ -33,7 +33,7 @@ const EXPERIENCE: { role: string; dates: string; where: string; points: string[]
   {
     role: "Coop Student",
     dates: "september 2025 to january 2026",
-    where: "Scarbrough Health Network · Toronto",
+    where: "Scarborough Health Network · Toronto",
     points: ["Welcomed patient families, providing directions to proper rooms or clinics. Assisted nurses and staff with keeping PPE in stock, aiding in discharges and delivering medicine to nurses."],
   },
   {
